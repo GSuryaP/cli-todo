@@ -1,0 +1,4 @@
+# Compiled binary
+/todo
+*.exe
+*.out
