@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="cyber">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CLI Todo — Neon Command Center</title>
+  <style>
+    :root {
+      --bg: #050714;
+      --surface: rgba(15, 23, 42, 0.72);
+      --surface-solid: #0f172a;
+      --surface-hover: rgba(30, 41, 59, 0.85);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-glow: rgba(56, 189, 248, 0.55);
+      --text: #f8fafc;
+      --text-soft: #cbd5e1;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #a855f7;
+      --accent-3: #ec4899;
+      --high: #ff3b6b;
+      --medium: #fbbf24;
+      --low: #22d3ee;
+      --done: #34d399;
+      --orb-1: rgba(56, 189, 248, 0.28);
+      --orb-2: rgba(168, 85, 247, 0.26);
+      --orb-3: rgba(236, 72, 153, 0.22);
+      --radius: 16px;
+    }
+
+    html[data-theme="synthwave"] {
+      --bg: #120624;
+      --surface: rgba(30, 12, 58, 0.72);
+      --surface-solid: #1e0c3a;
+      --border-glow: rgba(244, 114, 182, 0.6);
+      --accent: #f472b6;
+      --accent-2: #fb923c;
+      --accent-3: #c084fc;
+      --orb-1: rgba(244, 114, 182, 0.3);
+      --orb-2: rgba(251, 146, 60, 0.25);
+      --orb-3: rgba(192, 132, 252, 0.25);
+    }
+
+    html[data-theme="matrix"] {
+      --bg: #020b05;
+      --surface: rgba(6, 24, 12, 0.78);
+      --surface-solid: #06180c;
+      --border-glow: rgba(34, 197, 94, 0.6);
+      --accent: #22c55e;
+      --accent-2: #10b981;
+      --accent-3: #84cc16;
+      --low: #4ade80;
+      --done: #22c55e;
+      --orb-1: rgba(34, 197, 94, 0.25);
+      --orb-2: rgba(16, 185, 129, 0.2);
+      --orb-3: rgba(132, 204, 22, 0.16);
+    }
+
+    html[data-theme="solar"] {
+      --bg: #140905;
+      --surface: rgba(36, 18, 10, 0.76);
+      --surface-solid: #24120a;
+      --border-glow: rgba(251, 146, 60, 0.6);
+      --accent: #fb923c;
+      --accent-2: #f43f5e;
+      --accent-3: #facc15;
+      --orb-1: rgba(251, 146, 60, 0.28);
+      --orb-2: rgba(244, 63, 94, 0.24);
+      --orb-3: rgba(250, 204, 21, 0.18);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding: 2rem 1.25rem 5rem;
+      position: relative;
+    }
+
+    /* Animated Cyber Grid & Floating Orbs */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(circle at 50% 30%, black 20%, transparent 80%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(85px);
+      pointer-events: none;
+      z-index: 0;
+      animation: floatOrb 14s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 420px; height: 420px; background: var(--orb-1); top: -120px; left: -80px; }
+    .orb-2 { width: 380px; height: 380px; background: var(--orb-2); top: 15%; right: -100px; animation-delay: -5s; }
+    .orb-3 { width: 320px; height: 320px; background: var(--orb-3); bottom: -80px; left: 30%; animation-delay: -9s; }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(40px, 30px) scale(1.12); }
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 58px;
+      height: 58px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .ring-svg {
+      transform: rotate(-90deg);
+      width: 58px;
+      height: 58px;
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.1);
+      stroke-width: 5;
+    }
+
+    .ring-fg {
+      fill: none;
+      stroke: url(#ringGrad);
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-dasharray: 150.8;
+      stroke-dashoffset: 150.8;
+      transition: stroke-dashoffset 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      filter: drop-shadow(0 0 8px var(--accent));
+    }
+
+    .ring-pct {
+      position: absolute;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    h1 {
+      font-size: 1.95rem;
+      font-weight: 850;
+      letter-spacing: -0.03em;
+      background: linear-gradient(90deg, var(--text), var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      align-items: center;
+    }
+
+    .glass-pill {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.38rem 0.85rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .glass-pill strong { color: var(--text); font-weight: 700; }
+
+    .theme-select, .icon-toggle {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 0.4rem 0.8rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .icon-toggle.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+    }
+
+    /* Neon Glass Card */
+    .glass-card {
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.15rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 18px 45px -18px rgba(0, 0, 0, 0.75);
+      position: relative;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .glass-card:focus-within {
+      border-color: var(--border-glow);
+      box-shadow: 0 0 28px -8px var(--orb-1);
+    }
+
+    .add-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .add-main {
+      display: flex;
+      gap: 0.7rem;
+    }
+
+    .add-main input[name="title"] {
+      flex: 1;
+      font-size: 1rem;
+      padding: 0.75rem 1rem;
+    }
+
+    .add-options {
+      display: grid;
+      grid-template-columns: 165px 1fr 1.1fr;
+      gap: 0.65rem;
+      align-items: center;
+    }
+
+    .due-wrap {
+      display: flex;
+      gap: 0.4rem;
+      align-items: center;
+    }
+
+    .due-wrap input { flex: 1; min-width: 0; }
+
+    @media (max-width: 760px) {
+      .add-options { grid-template-columns: 1fr; }
+      .add-main { flex-direction: column; }
+    }
+
+    input, select, button {
+      font: inherit;
+      color: var(--text);
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.55rem 0.8rem;
+      font-size: 0.88rem;
+      transition: all 0.16s ease;
+    }
+
+    input::placeholder { color: #64748b; }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+
+    button {
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    button:active { transform: scale(0.97); }
+
+    button.neon-btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none;
+      color: #fff;
+      font-weight: 700;
+      padding: 0.7rem 1.4rem;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.38);
+      letter-spacing: 0.01em;
+    }
+
+    button.neon-btn:hover {
+      filter: brightness(1.12);
+      box-shadow: 0 0 30px rgba(168, 85, 247, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .chip-btn {
+      padding: 0.45rem 0.6rem;
+      font-size: 0.75rem;
+      border-radius: 8px;
+      color: var(--text-soft);
+      white-space: nowrap;
+    }
+
+    .chip-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.7rem;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.1rem;
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 3px;
+    }
+
+    .tab {
+      background: transparent;
+      border: none;
+      padding: 0.42rem 0.9rem;
+      font-size: 0.83rem;
+      border-radius: 8px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .tab.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .filters input[type="search"], .filters select {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+    }
+
+    .filters input[type="search"] { width: 190px; }
+
+    .active-tag-pill {
+      display: none;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      border-radius: 999px;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    /* List & Kanban Views */
+    .todo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .board-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      align-items: start;
+    }
+
+    @media (max-width: 740px) {
+      .board-grid { grid-template-columns: 1fr; }
+    }
+
+    .board-col {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      min-height: 220px;
+    }
+
+    .board-col-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-soft);
+    }
+
+    /* Task Cards */
+    .todo-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.9rem;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--medium);
+      border-radius: 14px;
+      padding: 1rem 1.1rem;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+      animation: slideIn 0.25s ease backwards;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .todo-item.prio-high { border-left-color: var(--high); }
+    .todo-item.prio-medium { border-left-color: var(--medium); }
+    .todo-item.prio-low { border-left-color: var(--low); }
+
+    .todo-item:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-glow);
+      box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.75), 0 0 20px -8px var(--orb-1);
+    }
+
+    .todo-item.completed {
+      opacity: 0.6;
+      border-left-color: var(--done);
+    }
+
+    /* Glowing Custom Checkbox */
+    .check-btn {
+      width: 24px;
+      height: 24px;
+      margin-top: 2px;
+      border-radius: 8px;
+      border: 2px solid rgba(148, 163, 184, 0.45);
+      background: rgba(2, 6, 23, 0.6);
+      display: grid;
+      place-items: center;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .check-btn:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+    }
+
+    .check-btn.checked {
+      background: linear-gradient(135deg, var(--done), var(--accent));
+      border-color: transparent;
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.5);
+    }
+
+    .check-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: #fff;
+      stroke-width: 3;
+      fill: none;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: all 0.18s ease;
+    }
+
+    .check-btn.checked svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .todo-body { flex: 1; min-width: 0; }
+
+    .todo-title-row {
+      display: flex;
+      align-items: baseline;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+
+    .todo-index {
+      font-size: 0.72rem;
+      color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: rgba(56, 189, 248, 0.1);
+      padding: 0.1rem 0.45rem;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .todo-title {
+      font-weight: 650;
+      font-size: 1.02rem;
+      word-break: break-word;
+    }
+
+    .todo-item.completed .todo-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .todo-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.55rem;
+      align-items: center;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-high { background: rgba(255, 59, 107, 0.16); color: #ff80a0; border: 1px solid rgba(255, 59, 107, 0.35); }
+    .badge-medium { background: rgba(251, 191, 36, 0.15); color: #fde047; border: 1px solid rgba(251, 191, 36, 0.32); }
+    .badge-low { background: rgba(34, 211, 238, 0.15); color: #67e8f9; border: 1px solid rgba(34, 211, 238, 0.32); }
+
+    .tag-pill {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      padding: 0.12rem 0.5rem;
+      border-radius: 6px;
+      color: var(--text-soft);
+      font-size: 0.74rem;
+    }
+
+    .tag-pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .due-chip {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      padding: 0.12rem 0.5rem;
+      border-radius: 6px;
+      color: var(--text-soft);
+    }
+
+    .due-chip.overdue {
+      background: rgba(255, 59, 107, 0.16);
+      border-color: rgba(255, 59, 107, 0.45);
+      color: #ff80a0;
+      font-weight: 700;
+      box-shadow: 0 0 12px rgba(255, 59, 107, 0.2);
+    }
+
+    .todo-actions {
+      display: flex;
+      gap: 0.3rem;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 0.38rem 0.6rem;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .icon-btn.danger:hover {
+      background: rgba(255, 59, 107, 0.16);
+      border-color: rgba(255, 59, 107, 0.4);
+      color: #ff80a0;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 2.5rem 1rem;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    .shortcuts-bar {
+      margin-top: 1.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1rem;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    kbd {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0.1rem 0.4rem;
+      font-family: ui-monospace, monospace;
+      color: var(--text-soft);
+    }
+
+    .error-banner {
+      display: none;
+      background: rgba(255, 59, 107, 0.18);
+      border: 1px solid var(--high);
+      color: #ff9eb5;
+      padding: 0.7rem 0.95rem;
+      border-radius: 10px;
+      margin-bottom: 1rem;
+      font-size: 0.88rem;
+    }
+
+    dialog {
+      margin: auto;
+      background: var(--surface-solid);
+      color: var(--text);
+      border: 1px solid var(--border-glow);
+      border-radius: var(--radius);
+      padding: 1.4rem;
+      width: min(460px, 92vw);
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.8), 0 0 24px var(--orb-1);
+    }
+
+    dialog::backdrop {
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(6px);
+    }
+
+    .dialog-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      margin: 1rem 0 1.3rem;
+    }
+
+    .dialog-fields label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="ring-wrap" title="Completion progress">
+          <svg class="ring-svg" viewBox="0 0 58 58">
+            <defs>
+              <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="var(--accent)" />
+                <stop offset="100%" stop-color="var(--done)" />
+              </linearGradient>
+            </defs>
+            <circle class="ring-bg" cx="29" cy="29" r="24"></circle>
+            <circle class="ring-fg" id="ringFg" cx="29" cy="29" r="24"></circle>
+          </svg>
+          <span class="ring-pct" id="ringPct">0%</span>
+        </div>
+        <div>
+          <h1>CLI Todo</h1>
+          <div class="subtitle" id="subtitle">Neon Command Center</div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="stats" id="stats"></div>
+        <button type="button" class="icon-toggle" id="viewToggleBtn" title="Switch List / Board view (B)">Board</button>
+        <button type="button" class="icon-toggle active" id="soundToggleBtn" title="Toggle synth sounds">🔊 FX</button>
+        <select class="theme-select" id="themeSelect" aria-label="Theme">
+          <option value="cyber">⚡ Cyber</option>
+          <option value="synthwave">🌆 Synthwave</option>
+          <option value="matrix">🟩 Matrix</option>
+          <option value="solar">🔥 Solar</option>
+        </select>
+      </div>
+    </header>
+
+    <div class="error-banner" id="errorBanner"></div>
+
+    <div class="glass-card">
+      <form class="add-form" id="addForm">
+        <div class="add-main">
+          <input type="text" name="title" id="titleInput" placeholder="Launch a new mission... (Press N)" required />
+          <button type="submit" class="neon-btn">+ Add Task</button>
+        </div>
+        <div class="add-options">
+          <select name="priority" aria-label="Priority">
+            <option value="medium" selected>🟡 Medium</option>
+            <option value="high">🔴 High</option>
+            <option value="low">🟢 Low</option>
+          </select>
+          <input type="text" name="tags" placeholder="Tags: work, urgent" />
+          <div class="due-wrap">
+            <input type="text" name="due" id="dueInput" placeholder="Due: YYYY-MM-DD or +3d" />
+            <button type="button" class="chip-btn" onclick="setQuickDue('today')">Today</button>
+            <button type="button" class="chip-btn" onclick="setQuickDue('tomorrow')">Tmrw</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="toolbar">
+      <div class="tabs" id="filterTabs">
+        <button type="button" class="tab active" data-filter="all">All</button>
+        <button type="button" class="tab" data-filter="pending">Pending</button>
+        <button type="button" class="tab" data-filter="done">Done</button>
+      </div>
+      <div class="filters">
+        <button type="button" class="active-tag-pill" id="activeTagBtn" onclick="clearTagFilter()"></button>
+        <input type="search" id="searchInput" placeholder="Search... ( / )" />
+        <select id="priorityFilter" aria-label="Filter by priority">
+          <option value="">All priorities</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <select id="sortSelect" aria-label="Sort by">
+          <option value="index">Sort: Default</option>
+          <option value="priority">Sort: Priority</option>
+          <option value="due">Sort: Due Date</option>
+          <option value="created">Sort: Newest</option>
+          <option value="status">Sort: Status</option>
+        </select>
+        <button type="button" id="clearDoneBtn">Clear Done</button>
+      </div>
+    </div>
+
+    <div id="todoContainer"></div>
+
+    <div class="shortcuts-bar">
+      <span><kbd>N</kbd> New task</span>
+      <span><kbd>/</kbd> Search</span>
+      <span><kbd>B</kbd> Toggle Board / List</span>
+    </div>
+  </div>
+
+  <dialog id="editDialog">
+    <form id="editForm" method="dialog">
+      <h3>Edit Mission</h3>
+      <input type="hidden" name="index" />
+      <div class="dialog-fields">
+        <label>
+          Title
+          <input type="text" name="title" required />
+        </label>
+        <label>
+          Priority
+          <select name="priority">
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </label>
+        <label>
+          Tags (comma-separated)
+          <input type="text" name="tags" />
+        </label>
+        <label>
+          Due Date (YYYY-MM-DD, tomorrow, +3d, or empty to clear)
+          <input type="text" name="due" />
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="cancelEditBtn">Cancel</button>
+        <button type="submit" class="neon-btn">Save Changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const state = {
+      filter: "all",
+      priority: "",
+      tag: "",
+      search: "",
+      sort: "index",
+      view: localStorage.getItem("todo_view") || "list",
+      sound: localStorage.getItem("todo_sound") !== "false",
+      theme: localStorage.getItem("todo_theme") || "cyber",
+    };
+
+    const els = {
+      stats: document.getElementById("stats"),
+      subtitle: document.getElementById("subtitle"),
+      ringFg: document.getElementById("ringFg"),
+      ringPct: document.getElementById("ringPct"),
+      container: document.getElementById("todoContainer"),
+      error: document.getElementById("errorBanner"),
+      addForm: document.getElementById("addForm"),
+      titleInput: document.getElementById("titleInput"),
+      dueInput: document.getElementById("dueInput"),
+      activeTagBtn: document.getElementById("activeTagBtn"),
+      searchInput: document.getElementById("searchInput"),
+      priorityFilter: document.getElementById("priorityFilter"),
+      sortSelect: document.getElementById("sortSelect"),
+      clearDoneBtn: document.getElementById("clearDoneBtn"),
+      viewToggleBtn: document.getElementById("viewToggleBtn"),
+      soundToggleBtn: document.getElementById("soundToggleBtn"),
+      themeSelect: document.getElementById("themeSelect"),
+      editDialog: document.getElementById("editDialog"),
+      editForm: document.getElementById("editForm"),
+      cancelEditBtn: document.getElementById("cancelEditBtn"),
+      confetti: document.getElementById("confettiCanvas"),
+    };
+
+    // Theme & View Init
+    document.documentElement.setAttribute("data-theme", state.theme);
+    els.themeSelect.value = state.theme;
+    els.viewToggleBtn.textContent = state.view === "board" ? "List" : "Board";
+    els.viewToggleBtn.classList.toggle("active", state.view === "board");
+    els.soundToggleBtn.textContent = state.sound ? "🔊 FX" : "🔇 Mute";
+    els.soundToggleBtn.classList.toggle("active", state.sound);
+
+    // Web Audio Synth FX
+    let audioCtx = null;
+    function playTone(freq, duration = 0.12, type = "sine", slideTo = null) {
+      if (!state.sound) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+        }
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    // Confetti Burst
+    const particles = [];
+    let animatingConfetti = false;
+    function burstConfetti(x, y) {
+      const colors = ["#38bdf8", "#a855f7", "#ec4899", "#34d399", "#fbbf24"];
+      for (let i = 0; i < 34; i++) {
+        const angle = (Math.PI * 2 * i) / 34 + (Math.random() - 0.5) * 0.4;
+        const speed = 2.5 + Math.random() * 5.5;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.2,
+          size: 4 + Math.random() * 4,
+          color: colors[i % colors.length],
+          alpha: 1,
+          rot: Math.random() * Math.PI,
+        });
+      }
+      if (!animatingConfetti) {
+        animatingConfetti = true;
+        requestAnimationFrame(stepConfetti);
+      }
+    }
+
+    function stepConfetti() {
+      const ctx = els.confetti.getContext("2d");
+      els.confetti.width = window.innerWidth;
+      els.confetti.height = window.innerHeight;
+      ctx.clearRect(0, 0, els.confetti.width, els.confetti.height);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.16;
+        p.alpha -= 0.02;
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+
+      if (particles.length > 0) {
+        requestAnimationFrame(stepConfetti);
+      } else {
+        animatingConfetti = false;
+      }
+    }
+
+    function setQuickDue(val) {
+      els.dueInput.value = val;
+      els.dueInput.focus();
+    }
+
+    function filterByTag(tag) {
+      state.tag = state.tag === tag ? "" : tag;
+      renderTagPill();
+      loadTodos();
+    }
+
+    function clearTagFilter() {
+      state.tag = "";
+      renderTagPill();
+      loadTodos();
+    }
+
+    function renderTagPill() {
+      if (state.tag) {
+        els.activeTagBtn.textContent = `#${state.tag} ×`;
+        els.activeTagBtn.style.display = "inline-flex";
+      } else {
+        els.activeTagBtn.style.display = "none";
+      }
+    }
+
+    function showError(msg) {
+      els.error.textContent = msg;
+      els.error.style.display = "block";
+      setTimeout(() => { els.error.style.display = "none"; }, 5000);
+    }
+
+    async function api(url, options = {}) {
+      const res = await fetch(url, {
+        headers: { "Content-Type": "application/json" },
+        ...options,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+      return data;
+    }
+
+    function formatDate(iso) {
+      if (!iso) return "";
+      return new Date(iso).toLocaleString(undefined, {
+        month: "short", day: "numeric", year: "numeric",
+        hour: "2-digit", minute: "2-digit",
+      });
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[c]));
+    }
+
+    async function loadTodos() {
+      const params = new URLSearchParams({
+        filter: state.view === "board" ? "all" : state.filter,
+        priority: state.priority,
+        tag: state.tag,
+        search: state.search,
+        sort: state.sort,
+      });
+      try {
+        const data = await api(`/api/todos?${params.toString()}`);
+        renderStats(data);
+        renderItems(data.items || []);
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    function renderStats(data) {
+      const pct = data.total > 0 ? Math.round((data.done / data.total) * 100) : 0;
+      const circumference = 150.8;
+      els.ringFg.style.strokeDashoffset = circumference - (pct / 100) * circumference;
+      els.ringPct.textContent = `${pct}%`;
+
+      els.subtitle.textContent = data.total > 0
+        ? `${data.done} of ${data.total} missions completed`
+        : "Ready for your first mission";
+
+      els.stats.innerHTML = `
+        <span class="glass-pill">Total <strong>${data.total}</strong></span>
+        <span class="glass-pill">Pending <strong>${data.pending}</strong></span>
+        <span class="glass-pill">Done <strong>${data.done}</strong></span>
+      `;
+    }
+
+    function renderCard(item, idx) {
+      const prio = item.Priority || "medium";
+      const now = Date.now();
+      const isOverdue = !item.Completed && item.DueAt && new Date(item.DueAt).getTime() < now;
+      const tagsHtml = (item.Tags || [])
+        .map((t) => `<button type="button" class="tag-pill" onclick='filterByTag(${JSON.stringify(t)})'>#${escapeHtml(t)}</button>`)
+        .join("");
+      const dueHtml = item.DueAt
+        ? `<span class="due-chip ${isOverdue ? "overdue" : ""}">${isOverdue ? "⚠ Overdue: " : "⏱ "}${escapeHtml(formatDate(item.DueAt))}</span>`
+        : "";
+
+      return `
+        <div class="todo-item prio-${escapeHtml(prio)} ${item.Completed ? "completed" : ""}" style="animation-delay:${Math.min(idx * 30, 240)}ms">
+          <button type="button" class="check-btn ${item.Completed ? "checked" : ""}"
+            onclick="toggleTodo(event, ${item.index}, ${!item.Completed})" aria-label="Toggle todo">
+            <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
+          <div class="todo-body">
+            <div class="todo-title-row">
+              <span class="todo-index">#${item.index}</span>
+              <span class="todo-title">${escapeHtml(item.Title)}</span>
+            </div>
+            <div class="todo-meta">
+              <span class="badge badge-${escapeHtml(prio)}">${escapeHtml(prio)}</span>
+              ${tagsHtml}
+              ${dueHtml}
+              <span>Created ${escapeHtml(formatDate(item.CreatedAt))}</span>
+            </div>
+          </div>
+          <div class="todo-actions">
+            <button type="button" class="icon-btn" onclick='openEdit(${JSON.stringify(item)})'>Edit</button>
+            <button type="button" class="icon-btn danger" onclick="deleteTodo(${item.index})">Delete</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderItems(items) {
+      if (state.view === "board") {
+        const pending = items.filter((i) => !i.Completed);
+        const done = items.filter((i) => i.Completed);
+        els.container.innerHTML = `
+          <div class="board-grid">
+            <div class="board-col">
+              <div class="board-col-header"><span>⚡ Pending</span><span>${pending.length}</span></div>
+              ${pending.length ? pending.map(renderCard).join("") : `<div class="empty">All clear!</div>`}
+            </div>
+            <div class="board-col">
+              <div class="board-col-header"><span>✅ Done</span><span>${done.length}</span></div>
+              ${done.length ? done.map(renderCard).join("") : `<div class="empty">Nothing completed yet.</div>`}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (items.length === 0) {
+        els.container.innerHTML = `<div class="empty">No todos match the current filter.</div>`;
+        return;
+      }
+      els.container.innerHTML = `<div class="todo-list">${items.map(renderCard).join("")}</div>`;
+    }
+
+    async function toggleTodo(ev, index, willComplete) {
+      try {
+        if (willComplete && ev && ev.currentTarget) {
+          const rect = ev.currentTarget.getBoundingClientRect();
+          burstConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          playTone(520, 0.16, "triangle", 880);
+        } else {
+          playTone(340, 0.1, "sine", 240);
+        }
+        await api(`/api/todos/${index}/toggle`, { method: "POST" });
+        await loadTodos();
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    async function deleteTodo(index) {
+      try {
+        playTone(220, 0.12, "sawtooth", 120);
+        await api(`/api/todos/${index}`, { method: "DELETE" });
+        await loadTodos();
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    function openEdit(item) {
+      els.editForm.index.value = item.index;
+      els.editForm.title.value = item.Title;
+      els.editForm.priority.value = item.Priority || "medium";
+      els.editForm.tags.value = (item.Tags || []).join(", ");
+      els.editForm.due.value = item.DueAt ? item.DueAt.slice(0, 16).replace("T", " ") : "";
+      els.editDialog.showModal();
+    }
+
+    els.cancelEditBtn.addEventListener("click", () => els.editDialog.close());
+
+    els.editForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const idx = els.editForm.index.value;
+      try {
+        await api(`/api/todos/${idx}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            title: els.editForm.title.value,
+            priority: els.editForm.priority.value,
+            tags: els.editForm.tags.value,
+            due: els.editForm.due.value,
+          }),
+        });
+        playTone(620, 0.1, "sine", 780);
+        els.editDialog.close();
+        await loadTodos();
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+
+    els.addForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(els.addForm);
+      try {
+        await api("/api/todos", {
+          method: "POST",
+          body: JSON.stringify({
+            title: fd.get("title"),
+            priority: fd.get("priority"),
+            tags: fd.get("tags"),
+            due: fd.get("due"),
+          }),
+        });
+        playTone(440, 0.12, "triangle", 660);
+        els.addForm.reset();
+        await loadTodos();
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+
+    document.getElementById("filterTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab");
+      if (!btn) return;
+      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+      btn.classList.add("active");
+      state.filter = btn.dataset.filter;
+      loadTodos();
+    });
+
+    els.searchInput.addEventListener("input", (e) => {
+      state.search = e.target.value;
+      loadTodos();
+    });
+
+    els.priorityFilter.addEventListener("change", (e) => {
+      state.priority = e.target.value;
+      loadTodos();
+    });
+
+    els.sortSelect.addEventListener("change", (e) => {
+      state.sort = e.target.value;
+      loadTodos();
+    });
+
+    els.clearDoneBtn.addEventListener("click", async () => {
+      try {
+        await api("/api/todos/clear", { method: "POST" });
+        playTone(300, 0.14, "sine", 180);
+        await loadTodos();
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+
+    function toggleView() {
+      state.view = state.view === "list" ? "board" : "list";
+      localStorage.setItem("todo_view", state.view);
+      els.viewToggleBtn.textContent = state.view === "board" ? "List" : "Board";
+      els.viewToggleBtn.classList.toggle("active", state.view === "board");
+      loadTodos();
+    }
+
+    els.viewToggleBtn.addEventListener("click", toggleView);
+
+    els.soundToggleBtn.addEventListener("click", () => {
+      state.sound = !state.sound;
+      localStorage.setItem("todo_sound", String(state.sound));
+      els.soundToggleBtn.textContent = state.sound ? "🔊 FX" : "🔇 Mute";
+      els.soundToggleBtn.classList.toggle("active", state.sound);
+    });
+
+    els.themeSelect.addEventListener("change", (e) => {
+      state.theme = e.target.value;
+      localStorage.setItem("todo_theme", state.theme);
+      document.documentElement.setAttribute("data-theme", state.theme);
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener("keydown", (e) => {
+      if (e.target.matches("input, textarea, select") || els.editDialog.open) return;
+      if (e.key === "n" || e.key === "N") {
+        e.preventDefault();
+        els.titleInput.focus();
+      } else if (e.key === "/") {
+        e.preventDefault();
+        els.searchInput.focus();
+      } else if (e.key === "b" || e.key === "B") {
+        e.preventDefault();
+        toggleView();
+      }
+    });
+
+    loadTodos();
+  </script>
+</body>
+</html>
