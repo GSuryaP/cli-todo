@@ -1,35 +1,78 @@
 [
     {
-        "Title": "Buy milk",
-        "Completed": true,
-        "CreatedAt": "2026-12-14T13:25:14.713811918+05:30",
-        "CompletedAt": "2026-12-14T15:32:19.150170013+05:30"
-    },
-    {
-        "Title": "Buy milk",
-        "Completed": true,
-        "Priority": "medium",
-        "CreatedAt": "2026-12-14T15:16:05.117694324+05:30",
-        "CompletedAt": "2026-12-14T15:31:47.490358384+05:30"
-    },
-    {
-        "Title": "Finish report",
+        "Title": "Initialize Go module and generic JSON storage",
         "Completed": true,
         "Priority": "high",
         "Tags": [
-            "work",
-            "urgent"
+            "golang",
+            "storage"
         ],
-        "DueAt": "2026-12-15T23:59:00+05:30",
-        "CreatedAt": "2026-12-14T15:16:05.13415442+05:30",
-        "CompletedAt": "2026-12-14T15:31:45.338185573+05:30"
+        "CreatedAt": "2026-12-12T10:15:00+05:30",
+        "CompletedAt": "2026-12-12T11:40:00+05:30"
     },
     {
-        "Title": "Call dentist",
+        "Title": "Build CLI flags for add, edit, toggle, and filter",
         "Completed": true,
+        "Priority": "high",
+        "Tags": [
+            "golang",
+            "cli"
+        ],
+        "CreatedAt": "2026-12-12T14:20:00+05:30",
+        "CompletedAt": "2026-12-13T09:10:00+05:30"
+    },
+    {
+        "Title": "Write unit tests for Todo CRUD and REST API",
+        "Completed": true,
+        "Priority": "medium",
+        "Tags": [
+            "testing",
+            "golang"
+        ],
+        "CreatedAt": "2026-12-13T11:05:00+05:30",
+        "CompletedAt": "2026-12-14T12:30:00+05:30"
+    },
+    {
+        "Title": "Fix edge-case validation on due date parser",
+        "Completed": false,
+        "Priority": "high",
+        "Tags": [
+            "bugfix",
+            "golang"
+        ],
+        "DueAt": "2026-12-13T20:00:00+05:30",
+        "CreatedAt": "2026-12-13T15:00:00+05:30"
+    },
+    {
+        "Title": "Capture CLI & Neon Web UI screenshots for README",
+        "Completed": false,
+        "Priority": "high",
+        "Tags": [
+            "docs",
+            "web-ui"
+        ],
+        "DueAt": "2026-12-14T23:59:00+05:30",
+        "CreatedAt": "2026-12-14T14:10:00+05:30"
+    },
+    {
+        "Title": "Explore Go concurrency with worker pools",
+        "Completed": false,
+        "Priority": "medium",
+        "Tags": [
+            "learning",
+            "golang"
+        ],
+        "DueAt": "2026-12-16T23:59:00+05:30",
+        "CreatedAt": "2026-12-14T15:00:00+05:30"
+    },
+    {
+        "Title": "Tag v1.0.0 release and polish README badges",
+        "Completed": false,
         "Priority": "low",
-        "DueAt": "2026-12-17T23:59:00+05:30",
-        "CreatedAt": "2026-12-14T15:16:05.150131849+05:30",
-        "CompletedAt": "2026-12-14T15:31:46.161488289+05:30"
+        "Tags": [
+            "release",
+            "docs"
+        ],
+        "CreatedAt": "2026-12-14T16:00:00+05:30"
     }
 ]
